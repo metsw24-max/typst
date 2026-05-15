@@ -1,6 +1,8 @@
 //! Basic utilities for converting Typst types to krilla.
 
 use ecow::{EcoString, eco_format};
+use krilla::configure::Validator;
+use krilla::configure::Validators;
 use krilla::geom as kg;
 use krilla::geom::PathBuilder;
 use krilla::paint as kp;
@@ -111,6 +113,44 @@ pub(crate) trait AbsExt {
 impl AbsExt for Abs {
     fn to_f32(self) -> f32 {
         self.to_pt() as f32
+    }
+}
+
+pub(crate) trait ValidatorsExt {
+    fn to_names(self) -> Vec<&'static str>;
+    fn to_comma_list(self) -> String;
+    fn to_and_list(self) -> String;
+}
+
+impl ValidatorsExt for Validators {
+    fn to_names(self) -> Vec<&'static str> {
+        self.into_iter().map(Validator::as_str).collect()
+    }
+
+    fn to_comma_list(self) -> String {
+        self.into_iter().map(Validator::as_str).collect::<Vec<_>>().join(", ")
+    }
+
+    fn to_and_list(self) -> String {
+        format_list(&self.to_names(), "and")
+    }
+}
+
+/// Formats a list of items with a conjunction before the last item (when more
+/// than one item exists). Uses Oxford commas.
+fn format_list<T: std::fmt::Display>(items: &[T], conjunction: &str) -> String {
+    match items {
+        [] => String::new(),
+        [a] => a.to_string(),
+        [a, b] => format!("{a} {conjunction} {b}"),
+        [rest @ .., last] => {
+            let mut s = rest.iter().map(|v| v.to_string()).collect::<Vec<_>>().join(", ");
+            s.push_str(", ");
+            s.push_str(conjunction);
+            s.push(' ');
+            s.push_str(&last.to_string());
+            s
+        }
     }
 }
 
